@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QueryGate - Intelligent LLM Router</title>
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --bg-card: #12121a;
+            --bg-input: #1a1a2e;
+            --border: #2d3748;
+            --text: #f8f9fa;
+            --text-muted: #9ca3af;
+            --accent: #4361ee;
+            --cyan: #4cc9f0;
+            --green: #06d6a0;
+            --yellow: #ffd60a;
+            --red: #ef476f;
+            --purple: #7209b7;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .logo {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--cyan), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .tagline {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .stat-value.green { color: var(--green); }
+        .stat-value.cyan { color: var(--cyan); }
+        .stat-value.yellow { color: var(--yellow); }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Query Input */
+        .query-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .query-input-wrapper {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .query-input {
+            flex: 1;
+            background: var(--bg-input);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            color: var(--text);
+            font-size: 1.1rem;
+            transition: border-color 0.2s;
+        }
+
+        .query-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .query-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, var(--accent), var(--purple));
+            border: none;
+            border-radius: 12px;
+            padding: 1rem 2rem;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(67, 97, 238, 0.4);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Examples */
+        .examples {
+            margin-top: 1rem;
+        }
+
+        .examples-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .example-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .example-tag {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .example-tag:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+
+        /* Results Section */
+        .results-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 900px) {
+            .results-section { grid-template-columns: 1fr; }
+            .stats-bar { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        /* Result Card */
+        .result-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .result-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .result-title {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .result-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .result-badge.local {
+            background: rgba(6, 214, 160, 0.2);
+            color: var(--green);
+        }
+
+        .result-badge.llm {
+            background: rgba(239, 71, 111, 0.2);
+            color: var(--red);
+        }
+
+        .result-body {
+            padding: 1.25rem;
+        }
+
+        /* Analysis Results */
+        .analysis-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .analysis-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            background: var(--bg-input);
+            border-radius: 8px;
+        }
+
+        .analysis-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .analysis-value {
+            font-weight: 500;
+        }
+
+        .analysis-value.positive { color: var(--green); }
+        .analysis-value.negative { color: var(--red); }
+
+        /* Score Breakdown */
+        .score-breakdown {
+            margin-top: 1rem;
+        }
+
+        .score-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+
+        .score-item:last-child {
+            border-bottom: none;
+            font-weight: 600;
+        }
+
+        .score-positive { color: var(--red); }
+        .score-negative { color: var(--green); }
+
+        /* Entity Tags */
+        .entity-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .entity-tag {
+            font-size: 0.8rem;
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+        }
+
+        .entity-tag .type {
+            color: var(--cyan);
+            font-weight: 500;
+        }
+
+        /* Output Result */
+        .output-result {
+            background: var(--bg-input);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .output-result.success {
+            border-left: 3px solid var(--green);
+        }
+
+        .output-result.llm {
+            border-left: 3px solid var(--yellow);
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* Comparison Panel */
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .comparison-item {
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .comparison-item.querygate {
+            background: rgba(6, 214, 160, 0.1);
+            border: 1px solid var(--green);
+        }
+
+        .comparison-item.llm {
+            background: rgba(239, 71, 111, 0.1);
+            border: 1px solid var(--red);
+        }
+
+        .comparison-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .comparison-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Progress Indicator */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 3rem;
+            padding: 2rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .footer a {
+            color: var(--cyan);
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Decision Explanation */
+        .explanation {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: var(--bg-input);
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .explanation-item {
+            padding: 0.25rem 0;
+            color: var(--text-muted);
+        }
+
+        .explanation-item::before {
+            content: "• ";
+            color: var(--cyan);
+        }
+
+        /* Savings Highlight */
+        .savings-highlight {
+            background: linear-gradient(135deg, rgba(6, 214, 160, 0.1), rgba(76, 201, 240, 0.1));
+            border: 1px solid var(--green);
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-top: 1rem;
+            text-align: center;
+        }
+
+        .savings-title {
+            font-size: 0.9rem;
+            color: var(--green);
+            margin-bottom: 0.5rem;
+        }
+
+        .savings-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1 class="logo">QueryGate</h1>
+            <p class="tagline">Intelligent LLM Router — The best LLM call is the one you don't make</p>
+        </header>
+
+        <!-- Stats Bar -->
+        <div class="stats-bar">
+            <div class="stat">
+                <div class="stat-value cyan" id="stat-total">0</div>
+                <div class="stat-label">Total Queries</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value green" id="stat-local">0</div>
+                <div class="stat-label">Handled Locally</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value yellow" id="stat-saved-cost">$0.00</div>
+                <div class="stat-label">Cost Saved</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value green" id="stat-saved-time">0ms</div>
+                <div class="stat-label">Time Saved</div>
+            </div>
+        </div>
+
+        <!-- Query Input -->
+        <section class="query-section">
+            <div class="query-input-wrapper">
+                <input
+                    type="text"
+                    class="query-input"
+                    id="query-input"
+                    placeholder="Ask anything... e.g., 'What's 15% tip on $67.50?' or 'Write me a haiku'"
+                    autocomplete="off"
+                >
+                <button class="submit-btn" id="submit-btn" onclick="processQuery()">
+                    Route Query
+                </button>
+            </div>
+
+            <div class="examples">
+                <div class="examples-label">Try these examples:</div>
+                <div class="example-tags" id="example-tags">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Loading State -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing query...</p>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section" id="results-section" style="display: none;">
+            <!-- Analysis Card -->
+            <div class="result-card">
+                <div class="result-header">
+                    <span class="result-title">NLP Analysis</span>
+                    <span class="result-badge" id="analysis-time">0ms</span>
+                </div>
+                <div class="result-body">
+                    <div class="analysis-grid">
+                        <div class="analysis-item">
+                            <span class="analysis-label">Intent</span>
+                            <span class="analysis-value" id="analysis-intent">—</span>
+                        </div>
+                        <div class="analysis-item">
+                            <span class="analysis-label">Confidence</span>
+                            <span class="analysis-value" id="analysis-confidence">—</span>
+                        </div>
+                        <div class="analysis-item">
+                            <span class="analysis-label">Complexity</span>
+                            <span class="analysis-value" id="analysis-complexity">—</span>
+                        </div>
+                        <div class="analysis-item">
+                            <span class="analysis-label">Pattern Match</span>
+                            <span class="analysis-value" id="analysis-pattern">—</span>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 1rem;">
+                        <span class="analysis-label">Entities Detected:</span>
+                        <div class="entity-tags" id="entity-tags">
+                            <span style="color: var(--text-muted);">None</span>
+                        </div>
+                    </div>
+
+                    <div class="score-breakdown">
+                        <h4 style="margin-bottom: 0.5rem; color: var(--cyan);">Routing Score Breakdown</h4>
+                        <div class="score-item">
+                            <span>Intent Score</span>
+                            <span id="score-intent">0</span>
+                        </div>
+                        <div class="score-item">
+                            <span>Pattern Score</span>
+                            <span id="score-pattern">0</span>
+                        </div>
+                        <div class="score-item">
+                            <span>Entity Score</span>
+                            <span id="score-entity">0</span>
+                        </div>
+                        <div class="score-item">
+                            <span>Complexity Score</span>
+                            <span id="score-complexity">0</span>
+                        </div>
+                        <div class="score-item">
+                            <span><strong>Total Score</strong></span>
+                            <span id="score-total">0</span>
+                        </div>
+                    </div>
+
+                    <div class="explanation" id="explanation-box">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Result Card -->
+            <div class="result-card">
+                <div class="result-header">
+                    <span class="result-title">
+                        <span id="result-decision-icon">✓</span>
+                        Routing Decision
+                    </span>
+                    <span class="result-badge" id="result-decision-badge">LOCAL</span>
+                </div>
+                <div class="result-body">
+                    <div class="analysis-item" style="margin-bottom: 1rem;">
+                        <span class="analysis-label">Handler</span>
+                        <span class="analysis-value" id="result-handler">—</span>
+                    </div>
+
+                    <h4 style="color: var(--text-muted); margin-bottom: 0.5rem;">Result:</h4>
+                    <div class="output-result success" id="result-output">
+                        Enter a query to see results
+                    </div>
+
+                    <div class="comparison">
+                        <div class="comparison-item querygate">
+                            <div class="comparison-value" id="comparison-querygate-time">—</div>
+                            <div class="comparison-label">QueryGate</div>
+                        </div>
+                        <div class="comparison-item llm">
+                            <div class="comparison-value" id="comparison-llm-time">—</div>
+                            <div class="comparison-label">LLM (estimated)</div>
+                        </div>
+                    </div>
+
+                    <div class="savings-highlight" id="savings-highlight" style="display: none;">
+                        <div class="savings-title">Saved by not using LLM</div>
+                        <div class="savings-value" id="savings-value">—</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state" id="empty-state">
+            <div class="empty-icon">🚀</div>
+            <h3>Enter a query to see the magic</h3>
+            <p>QueryGate will analyze your query and route it to the fastest, cheapest handler</p>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>
+                QueryGate — Day 5 of the 30-Day AI Challenge<br>
+                <a href="/design">View Design Document</a> |
+                <a href="https://francisco-perez-ai.surge.sh" target="_blank">My Portfolio</a>
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Example queries
+        const examples = [
+            "What's 18% tip on $85.50?",
+            "Convert 100 fahrenheit to celsius",
+            "Is 'recieve' spelled correctly?",
+            "What time is it in Tokyo?",
+            "Extract emails from: john@test.com and jane@example.org",
+            "Sentiment of: I absolutely love this!",
+            "Write me a haiku about coding",
+            "Explain quantum computing",
+            "847 * 293",
+            "How many days until New Year?"
+        ];
+
+        // Session stats
+        let sessionStats = {
+            total: 0,
+            local: 0,
+            costSaved: 0,
+            timeSaved: 0
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Populate example tags
+            const tagsContainer = document.getElementById('example-tags');
+            examples.forEach(example => {
+                const tag = document.createElement('span');
+                tag.className = 'example-tag';
+                tag.textContent = example.length > 35 ? example.substring(0, 35) + '...' : example;
+                tag.onclick = () => {
+                    document.getElementById('query-input').value = example;
+                    processQuery();
+                };
+                tagsContainer.appendChild(tag);
+            });
+
+            // Enter key handler
+            document.getElementById('query-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') processQuery();
+            });
+        });
+
+        async function processQuery() {
+            const input = document.getElementById('query-input');
+            const query = input.value.trim();
+
+            if (!query) return;
+
+            // Show loading
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('results-section').style.display = 'none';
+            document.getElementById('submit-btn').disabled = true;
+
+            try {
+                const response = await fetch('/api/route', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                // Update UI with results
+                displayResults(data);
+
+                // Update session stats
+                updateStats(data);
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error processing query: ' + error.message);
+            } finally {
+                document.getElementById('loading').classList.remove('active');
+                document.getElementById('submit-btn').disabled = false;
+            }
+        }
+
+        function displayResults(data) {
+            document.getElementById('results-section').style.display = 'grid';
+
+            // Analysis section
+            document.getElementById('analysis-time').textContent = data.analysis.analysis_time_ms + 'ms';
+            document.getElementById('analysis-intent').textContent = data.analysis.intent.toUpperCase();
+            document.getElementById('analysis-confidence').textContent = (data.analysis.intent_confidence * 100).toFixed(0) + '%';
+            document.getElementById('analysis-complexity').textContent = (data.analysis.complexity * 100).toFixed(0) + '%';
+            document.getElementById('analysis-pattern').textContent = data.analysis.primary_pattern || 'None';
+
+            // Entities
+            const entityTags = document.getElementById('entity-tags');
+            if (data.analysis.entities && data.analysis.entities.length > 0) {
+                entityTags.innerHTML = data.analysis.entities.map(e =>
+                    `<span class="entity-tag"><span class="type">${e.type}</span>: ${e.text}</span>`
+                ).join('');
+            } else {
+                entityTags.innerHTML = '<span style="color: var(--text-muted);">None detected</span>';
+            }
+
+            // Score breakdown
+            const breakdown = data.score_breakdown;
+            document.getElementById('score-intent').textContent = formatScore(breakdown.intent);
+            document.getElementById('score-intent').className = breakdown.intent < 0 ? 'score-negative' : 'score-positive';
+
+            document.getElementById('score-pattern').textContent = formatScore(breakdown.pattern);
+            document.getElementById('score-pattern').className = breakdown.pattern < 0 ? 'score-negative' : 'score-positive';
+
+            document.getElementById('score-entity').textContent = formatScore(breakdown.entity);
+            document.getElementById('score-entity').className = breakdown.entity < 0 ? 'score-negative' : 'score-positive';
+
+            document.getElementById('score-complexity').textContent = formatScore(breakdown.complexity);
+            document.getElementById('score-complexity').className = breakdown.complexity < 0 ? 'score-negative' : 'score-positive';
+
+            document.getElementById('score-total').textContent = formatScore(breakdown.total);
+            document.getElementById('score-total').className = breakdown.total < 0 ? 'score-negative' : 'score-positive';
+
+            // Explanations
+            const explanationBox = document.getElementById('explanation-box');
+            if (breakdown.explanations && breakdown.explanations.length > 0) {
+                explanationBox.innerHTML = breakdown.explanations.map(e =>
+                    `<div class="explanation-item">${e}</div>`
+                ).join('');
+            } else {
+                explanationBox.innerHTML = '<div class="explanation-item">No additional explanations</div>';
+            }
+
+            // Result section
+            const isLocal = data.decision === 'local';
+            document.getElementById('result-decision-icon').textContent = isLocal ? '✓' : '→';
+            const badge = document.getElementById('result-decision-badge');
+            badge.textContent = isLocal ? 'LOCAL' : 'LLM';
+            badge.className = 'result-badge ' + (isLocal ? 'local' : 'llm');
+
+            document.getElementById('result-handler').textContent = data.handler || 'LLM';
+
+            // Output
+            const outputEl = document.getElementById('result-output');
+            if (data.result && data.result.formatted) {
+                // Local handler result
+                outputEl.textContent = data.result.formatted;
+                outputEl.className = 'output-result success';
+            } else if (data.llm_result && data.llm_result.success) {
+                // Real LLM result
+                outputEl.textContent = data.llm_result.response;
+                outputEl.className = 'output-result success';
+                // Update comparison to show actual LLM time
+                document.getElementById('comparison-llm-time').textContent =
+                    data.llm_result.latency_ms.toFixed(0) + 'ms (actual)';
+            } else if (!isLocal) {
+                outputEl.textContent = 'This query requires LLM capabilities.\nQueryGate would forward this to Claude/GPT for processing.';
+                outputEl.className = 'output-result llm';
+            } else {
+                outputEl.textContent = 'No result available';
+                outputEl.className = 'output-result';
+            }
+
+            // Comparison
+            const actualTime = data.result ? data.result.execution_time_ms : data.total_time_ms;
+            document.getElementById('comparison-querygate-time').textContent = actualTime.toFixed(1) + 'ms';
+            document.getElementById('comparison-llm-time').textContent = data.llm_estimate.latency_ms + 'ms';
+
+            // Savings highlight
+            const savingsEl = document.getElementById('savings-highlight');
+            if (isLocal && data.savings) {
+                savingsEl.style.display = 'block';
+                const savedTime = data.savings.latency_ms;
+                const savedCost = data.savings.cost;
+                document.getElementById('savings-value').textContent =
+                    `${savedTime}ms faster + $${savedCost.toFixed(4)} saved`;
+            } else {
+                savingsEl.style.display = 'none';
+            }
+        }
+
+        function updateStats(data) {
+            sessionStats.total++;
+            if (data.decision === 'local') {
+                sessionStats.local++;
+                sessionStats.costSaved += data.savings?.cost || 0;
+                sessionStats.timeSaved += data.savings?.latency_ms || 0;
+            }
+
+            document.getElementById('stat-total').textContent = sessionStats.total;
+            document.getElementById('stat-local').textContent = sessionStats.local + ' (' +
+                Math.round(sessionStats.local / sessionStats.total * 100) + '%)';
+            document.getElementById('stat-saved-cost').textContent = '$' + sessionStats.costSaved.toFixed(4);
+            document.getElementById('stat-saved-time').textContent = formatTime(sessionStats.timeSaved);
+        }
+
+        function formatScore(score) {
+            return score >= 0 ? '+' + score : score.toString();
+        }
+
+        function formatTime(ms) {
+            if (ms < 1000) return ms + 'ms';
+            return (ms / 1000).toFixed(1) + 's';
+        }
+    </script>
+</body>
+</html>
